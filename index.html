@@ -14,6 +14,99 @@
       color: #0f172a;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    button, .kenken-cell {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* 盤面外框與網格 */
+    .kenken-board {
+      display: grid;
+      border: 3.5px solid #0f172a;
+      background-color: #ffffff;
+      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.12);
+      border-radius: 8px;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .kenken-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+      aspect-ratio: 1 / 1;
+      box-sizing: border-box;
+    }
+
+    /* 左上角籠子目標與運算符號提示 */
+    .cage-clue {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-family: 'JetBrains Mono', 'Noto Sans TC', sans-serif;
+      font-weight: 700;
+      line-height: 1.05;
+      color: #0f172a;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    @media (min-width: 640px) {
+      .cage-clue {
+        top: 4px;
+        left: 6px;
+      }
+    }
+
+    /* 候選數筆記網格 */
+    .notes-grid {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      padding: 15px 2px 2px 2px;
+      pointer-events: none;
+    }
+
+    @media (min-width: 640px) {
+      .notes-grid {
+        padding: 20px 4px 4px 4px;
+      }
+    }
+
+    .note-item {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: #475569;
+      line-height: 1;
+    }
+
+    @media (min-width: 640px) {
+      .note-item {
+        font-size: 0.72rem;
+      }
+    }
+
+    /* 隱藏橫向捲動條（手機快捷列使用） */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
 
     .mono-num {
@@ -115,53 +208,67 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- 1. 頂部導覽列 -->
+  <!-- 1. 頂部導覽列（手機緊湊雙行 / 桌機單行） -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-lg shadow-sm shrink-0">
-          K²
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+      <!-- 第一行：Logo 標題 + 計時器（手機並排，桌機分置兩側） -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-base sm:text-lg shadow-sm shrink-0">
+            K²
+          </div>
+          <div>
+            <h1 class="text-base sm:text-xl font-black tracking-tight text-slate-900 leading-tight">KENKEN 數字方塊</h1>
+            <p class="hidden sm:block text-xs text-slate-500">宮本算數分階練習器 · 戰績紀錄與同題對戰</p>
+          </div>
         </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-black tracking-tight text-slate-900">KENKEN 數字方塊</h1>
-          <p class="text-xs text-slate-500">宮本算數分階練習器 · 戰績紀錄與同題對戰</p>
+
+        <!-- 手機版計時器（sm 以下顯示於右上角） -->
+        <div class="flex sm:hidden items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+          <span id="timer-display-mobile" class="mono-num font-bold text-xs text-slate-800">00:00</span>
+          <span class="text-slate-300">|</span>
+          <span class="text-amber-600 text-xs font-bold">💡<span id="hint-count-mobile">0</span></span>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- 計時器與提示次數 -->
-        <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+      <!-- 第二行（手機等寬 5 欄）/ 桌機右側功能列 -->
+      <div class="flex items-center gap-2">
+        <!-- 桌機版計時器 -->
+        <div class="hidden sm:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
           <span class="text-slate-500 text-xs font-medium">時間</span>
           <span id="timer-display" class="mono-num font-bold text-sm text-slate-800">00:00</span>
           <span class="text-slate-300">|</span>
           <span class="text-amber-600 text-xs font-bold" title="已使用提示次數">💡 <span id="hint-count">0</span></span>
         </div>
 
-        <!-- 四大功能按鈕 -->
-        <button onclick="openRecordsModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-bold transition cursor-pointer">
-          <span>🏆</span>
-          <span>戰績紀錄</span>
-        </button>
+        <!-- 五大功能按鈕：手機 grid-cols-5 等寬，桌機 flex -->
+        <div class="w-full sm:w-auto grid grid-cols-5 sm:flex items-center gap-1.5 sm:gap-2">
+          <button onclick="openRecordsModal()" class="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] sm:text-sm font-bold transition cursor-pointer">
+            <span>🏆</span>
+            <span>戰績</span>
+          </button>
 
-        <button onclick="openChallengeModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
-          <span>⚔️</span>
-          <span>同題對戰</span>
-        </button>
+          <button onclick="openChallengeModal()" class="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] sm:text-sm font-bold shadow-sm transition cursor-pointer">
+            <span>⚔️</span>
+            <span>對戰</span>
+          </button>
 
-        <button onclick="shareSiteUrl()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer" title="複製正式網站連結">
-          <span>🔗</span>
-          <span>分享網頁</span>
-        </button>
+          <button onclick="shareSiteUrl()" class="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] sm:text-sm font-bold shadow-sm transition cursor-pointer" title="複製正式網站連結">
+            <span>🔗</span>
+            <span>分享</span>
+          </button>
 
-        <button onclick="openModal('rules-modal')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
-          <span>📖</span>
-          <span>規則</span>
-        </button>
+          <button onclick="openModal('rules-modal')" class="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] sm:text-sm font-bold shadow-sm transition cursor-pointer">
+            <span>📖</span>
+            <span>規則</span>
+          </button>
 
-        <button onclick="openModal('tips-modal')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition cursor-pointer">
-          <span>🧠</span>
-          <span class="hidden md:inline">解題小撇步</span>
-        </button>
+          <button onclick="openModal('tips-modal')" class="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] sm:text-sm font-bold transition cursor-pointer">
+            <span>🧠</span>
+            <span class="sm:hidden">技巧</span>
+            <span class="hidden sm:inline">小撇步</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -179,11 +286,11 @@
     </div>
   </div>
 
-  <!-- 主內容區 -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+  <!-- 主內容區（手機版：盤面 order-1 -> 鍵盤工具 order-2 -> 分階設定 order-3；桌機版維持三欄） -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-6 items-start">
 
-    <!-- 3. 左側欄：宮本算數分階與自訂出題規格 -->
-    <aside class="lg:col-span-3 space-y-4">
+    <!-- 3. 左側欄：宮本算數分階與自訂出題規格（手機排在最下方 order-3，桌機排左側 lg:order-1） -->
+    <aside class="order-3 lg:order-1 lg:col-span-3 space-y-4">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">宮本算數分階 · 快速開始</h2>
         <div class="space-y-2">
@@ -269,35 +376,44 @@
       </div>
     </aside>
 
-    <!-- 4. 中央欄：KENKEN 互動盤面 -->
-    <section class="lg:col-span-6 flex flex-col items-center">
-      <div class="w-full max-w-[460px] bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between mb-3 text-xs">
-          <div class="flex items-center gap-1.5 font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">
+    <!-- 4. 中央欄：KENKEN 互動盤面（手機排最上方 order-1，桌機排中央 lg:order-2） -->
+    <section class="order-1 lg:order-2 lg:col-span-6 flex flex-col items-center w-full">
+      <!-- 手機版專屬：快速切換難度與換題膠囊列 -->
+      <div class="lg:hidden w-full max-w-[min(94vw,440px)] flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2">
+        <button onclick="applyPreset(4, 'addsub', 'easy', false)" class="shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold active:scale-95 transition cursor-pointer">暖身 4×4</button>
+        <button onclick="applyPreset(5, 'all', 'medium', false)" class="shrink-0 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold active:scale-95 transition cursor-pointer">強化 5×5</button>
+        <button onclick="applyPreset(6, 'all', 'hard', false)" class="shrink-0 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold active:scale-95 transition cursor-pointer">進階 6×6</button>
+        <button onclick="applyPreset(4, 'all', 'medium', true)" class="shrink-0 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold active:scale-95 transition cursor-pointer">無符號</button>
+        <button onclick="generateNewPuzzle()" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-900 text-white text-xs font-bold active:scale-95 transition cursor-pointer">↻ 換題</button>
+      </div>
+
+      <div class="w-full max-w-[min(94vw,440px)] lg:max-w-[460px] bg-white rounded-2xl p-3 sm:p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-2 sm:mb-3 text-xs">
+          <div class="flex items-center gap-1.5 font-bold text-blue-700 bg-blue-50 px-2 sm:px-2.5 py-1 rounded-lg">
             <span>Σ</span>
-            <span>每行／列總和守恆：<span id="magic-sum" class="mono-num">10</span></span>
+            <span>每行／列總和：<span id="magic-sum" class="mono-num">10</span></span>
           </div>
 
           <label class="flex items-center gap-1.5 cursor-pointer text-slate-600 font-medium">
-            <span>即時衝突檢查</span>
+            <span>即時檢查</span>
             <input type="checkbox" id="live-check-toggle" checked onchange="renderBoard()" class="rounded text-blue-600 focus:ring-0 w-4 h-4 cursor-pointer">
           </label>
         </div>
 
-        <div id="board-wrapper" class="w-full flex justify-center my-2">
+        <div id="board-wrapper" class="w-full flex justify-center my-1.5 sm:my-2">
           <div id="kenken-board" class="kenken-board w-full"></div>
         </div>
 
-        <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div class="mt-2 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
           <span id="puzzle-spec-label">4×4 · 純加減 · 入門 · 嚴格唯一解</span>
-          <span>鍵盤：1-6 填數 · 方向鍵移動 · N 筆記 · Ctrl+Z 復原</span>
+          <span class="hidden sm:inline">鍵盤：1-6 填數 · 方向鍵移動 · N 筆記 · Ctrl+Z 復原</span>
         </div>
       </div>
     </section>
 
-    <!-- 5. 右側欄：輸入控制面板、輔助工具與迷你戰績卡片 -->
-    <aside class="lg:col-span-3 space-y-4">
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+    <!-- 5. 右側欄：輸入控制面板、輔助工具與迷你戰績卡片（手機緊接盤面下方 order-2，桌機排右側 lg:order-3） -->
+    <aside class="order-2 lg:order-3 lg:col-span-3 w-full max-w-[min(94vw,440px)] lg:max-w-none mx-auto space-y-3 sm:space-y-4">
+      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm space-y-2.5 sm:space-y-3">
         <div class="grid grid-cols-2 gap-2">
           <button id="mode-normal-btn" onclick="setNoteMode(false)" class="py-2 rounded-xl font-bold text-xs transition cursor-pointer">
             填答模式
@@ -307,30 +423,31 @@
           </button>
         </div>
 
-        <div id="numpad" class="grid grid-cols-3 gap-2"></div>
+        <!-- 數字鍵盤：手機單排自適應欄數，桌機 3 欄 -->
+        <div id="numpad" class="grid gap-1.5 sm:gap-2"></div>
       </div>
 
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">輔助工具</h2>
+      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm space-y-2">
+        <h2 class="hidden lg:block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">輔助工具</h2>
 
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="undoMove()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+        <div class="grid grid-cols-3 lg:grid-cols-2 gap-1.5 sm:gap-2">
+          <button onclick="undoMove()" class="py-2 px-2 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
             ↩ 復原
           </button>
-          <button onclick="clearCell()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+          <button onclick="clearCell()" class="py-2 px-2 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
             ⌫ 清除
           </button>
-          <button onclick="checkProgress()" class="py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition cursor-pointer">
-            ✓ 檢查盤面
+          <button onclick="checkProgress()" class="py-2 px-2 sm:px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition cursor-pointer">
+            ✓ 檢查
           </button>
-          <button onclick="useSmartHint()" class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs transition cursor-pointer">
-            💡 智慧提示
+          <button onclick="useSmartHint()" class="py-2 px-2 sm:px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs transition cursor-pointer">
+            💡 提示
           </button>
-          <button onclick="resetBoard()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
-            ↺ 重置盤面
+          <button onclick="resetBoard()" class="py-2 px-2 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+            ↺ 重置
           </button>
-          <button onclick="revealSolution()" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition cursor-pointer">
-            👁 檢視解答
+          <button onclick="revealSolution()" class="py-2 px-2 sm:px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition cursor-pointer">
+            👁 解答
           </button>
         </div>
       </div>
@@ -448,8 +565,8 @@
   </div>
 
   <!-- 戰績紀錄 Modal -->
-  <div id="records-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
+  <div id="records-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85dvh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/60">
         <div class="flex items-center gap-2">
           <span class="text-xl">🏆</span>
@@ -494,8 +611,8 @@
   </div>
 
   <!-- 遊戲規則 Modal -->
-  <div id="rules-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
+  <div id="rules-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85dvh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
           <span class="text-xl">📖</span>
@@ -569,8 +686,8 @@
   </div>
 
   <!-- 解題小撇步 Modal -->
-  <div id="tips-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
+  <div id="tips-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[85dvh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/70">
         <div class="flex items-center gap-2">
           <span class="text-xl">🧠</span>
@@ -1228,6 +1345,7 @@
 
       document.getElementById('magic-sum').textContent = (n * (n + 1)) / 2;
       document.getElementById('hint-count').textContent = '0';
+      document.getElementById('hint-count-mobile').textContent = '0';
       const opsText = state.ops === 'addsub' ? '純加減' : '四則混合';
       const diffText = state.diff === 'easy' ? '入門' : (state.diff === 'medium' ? '標準' : '進階');
       const noopText = state.noop ? ' · 無符號挑戰' : '';
@@ -1312,16 +1430,18 @@
 
           if (cg.cells[0][0] === r && cg.cells[0][1] === c) {
             const clue = document.createElement('span');
-            clue.className = 'cage-clue';
-            clue.style.fontSize = n === 6 ? '0.72rem' : '0.84rem';
+            clue.className = n === 6
+              ? 'cage-clue text-[10px] sm:text-xs'
+              : (n === 5 ? 'cage-clue text-[11px] sm:text-[13px]' : 'cage-clue text-xs sm:text-sm');
             clue.textContent = state.noop ? `${cg.target}` : `${cg.target}${cg.op}`;
             cell.appendChild(clue);
           }
 
           if (val > 0) {
             const numSpan = document.createElement('span');
-            numSpan.className = 'mono-num font-black';
-            numSpan.style.fontSize = n === 6 ? '1.35rem' : (n === 5 ? '1.6rem' : '1.85rem');
+            numSpan.className = n === 6
+              ? 'mono-num font-black text-lg sm:text-2xl mt-2 sm:mt-2.5'
+              : (n === 5 ? 'mono-num font-black text-xl sm:text-3xl mt-2 sm:mt-2.5' : 'mono-num font-black text-2xl sm:text-3xl mt-2 sm:mt-2.5');
             numSpan.textContent = val;
             cell.appendChild(numSpan);
           } else if (state.notesGrid[r][c].size > 0) {
@@ -1330,7 +1450,7 @@
             notesDiv.style.gridTemplateColumns = `repeat(${n <= 4 ? 2 : 3}, 1fr)`;
             for (let num = 1; num <= n; num++) {
               const nItem = document.createElement('span');
-              nItem.className = 'note-item';
+              nItem.className = n === 6 ? 'note-item text-[9px] sm:text-[11px]' : 'note-item';
               nItem.textContent = state.notesGrid[r][c].has(num) ? num : '';
               notesDiv.appendChild(nItem);
             }
@@ -1443,6 +1563,7 @@
       state.selected = [targetR, targetC];
       state.hintsUsed++;
       document.getElementById('hint-count').textContent = state.hintsUsed;
+      document.getElementById('hint-count-mobile').textContent = state.hintsUsed;
 
       for (let k = 0; k < state.size; k++) {
         state.notesGrid[targetR][k].delete(ans);
@@ -1588,9 +1709,12 @@
     function renderNumpad() {
       const pad = document.getElementById('numpad');
       pad.innerHTML = '';
+      const mobileCols = state.size === 4 ? 'grid-cols-4' : (state.size === 5 ? 'grid-cols-5' : 'grid-cols-6');
+      pad.className = `grid ${mobileCols} lg:grid-cols-3 gap-1.5 sm:gap-2`;
+
       for (let i = 1; i <= state.size; i++) {
         const btn = document.createElement('button');
-        btn.className = 'mono-num py-3 rounded-xl bg-slate-50 hover:bg-blue-50 active:bg-blue-100 border border-slate-200 text-slate-800 hover:text-blue-700 font-black text-lg transition cursor-pointer';
+        btn.className = 'mono-num py-2.5 sm:py-3 rounded-xl bg-slate-50 hover:bg-blue-50 active:bg-blue-100 active:scale-95 border border-slate-200 text-slate-800 hover:text-blue-700 font-black text-base sm:text-lg transition cursor-pointer';
         btn.textContent = i;
         btn.onclick = () => inputNumber(i);
         pad.appendChild(btn);
@@ -1601,9 +1725,12 @@
       stopTimer();
       state.timerSeconds = 0;
       document.getElementById('timer-display').textContent = '00:00';
+      document.getElementById('timer-display-mobile').textContent = '00:00';
       state.timerInterval = setInterval(() => {
         state.timerSeconds++;
-        document.getElementById('timer-display').textContent = formatSeconds(state.timerSeconds);
+        const formatted = formatSeconds(state.timerSeconds);
+        document.getElementById('timer-display').textContent = formatted;
+        document.getElementById('timer-display-mobile').textContent = formatted;
       }, 1000);
     }
 
