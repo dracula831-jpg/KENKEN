@@ -148,6 +148,11 @@
           <span>同題對戰</span>
         </button>
 
+        <button onclick="shareSiteUrl()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer" title="複製正式網站連結">
+          <span>🔗</span>
+          <span>分享網頁</span>
+        </button>
+
         <button onclick="openModal('rules-modal')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
           <span>📖</span>
           <span>規則</span>
@@ -601,6 +606,7 @@
 
   <script>
     const STORAGE_KEY = 'kenken_trainer_records_v1';
+    const OFFICIAL_SITE_URL = 'https://kenken-puzzle-lab.netlify.app';
 
     const state = {
       size: 4,
@@ -651,6 +657,10 @@
       } else {
         showToast('請手動全選複製網址');
       }
+    }
+
+    function shareSiteUrl() {
+      copyTextSafely(OFFICIAL_SITE_URL, `已複製分享連結：${OFFICIAL_SITE_URL}`);
     }
 
     // ==============================
@@ -1097,7 +1107,8 @@
       };
       const json = JSON.stringify(payload);
       const b64 = btoa(unescape(encodeURIComponent(json)));
-      const baseUrl = window.location.href.split('?')[0];
+      const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+      const baseUrl = isHttp ? window.location.href.split('?')[0] : OFFICIAL_SITE_URL;
       return `${baseUrl}?pk=${encodeURIComponent(b64)}`;
     }
 
