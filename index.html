@@ -418,54 +418,54 @@
           <button id="mode-normal-btn" onclick="setNoteMode(false)" class="py-2 rounded-xl font-bold text-xs transition cursor-pointer">
             填答模式
           </button>
-          <button id="mode-note-btn" onclick="setNoteMode(true)" class="py-2 rounded-xl font-bold text-xs transition cursor-pointer">
-            ✏️ 筆記 (N)
-          </button>
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-5 text-sm">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">各規格最快紀錄</div>
+          <div id="best-records-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
         </div>
 
-        <!-- 數字鍵盤：手機單排自適應欄數，桌機 3 欄 -->
-        <div id="numpad" class="grid gap-1.5 sm:gap-2"></div>
-      </div>
-
-      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm space-y-2">
-        <h2 class="hidden lg:block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">輔助工具</h2>
-
-        <div class="grid grid-cols-3 lg:grid-cols-2 gap-1.5 sm:gap-2">
-          <button onclick="undoMove()" class="py-2 px-2 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
-            ↩ 復原
-          </button>
-          <button onclick="clearCell()" class="py-2 px-2 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
-            ⌫ 清除
-          </button>
-          <button onclick="checkProgress()" class="py-2 px-2 sm:px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition cursor-pointer">
-            ✓ 檢查
-          </button>
-          <button onclick="useSmartHint()" class="py-2 px-2 sm:px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs transition cursor-pointer">
-            💡 提示
-          </button>
-          <button onclick="resetBoard()" class="py-2 px-2 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
-            ↺ 重置
-          </button>
-          <button onclick="revealSolution()" class="py-2 px-2 sm:px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition cursor-pointer">
-            👁 解答
-          </button>
-        </div>
-      </div>
-
-      <!-- 個人累積戰績迷你卡片 -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">個人累積戰績</h2>
-          <button onclick="openRecordsModal()" class="text-xs font-bold text-emerald-700 hover:underline cursor-pointer">查看全部 →</button>
-        </div>
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-            <div class="text-[11px] text-slate-500">累計過關</div>
-            <div id="mini-stat-count" class="mono-num font-black text-lg text-slate-900">0 題</div>
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">近期過關歷史（自動儲存於本機）</div>
+            <div class="flex items-center justify-between sm:justify-end gap-2">
+              <div class="flex items-center gap-1.5 flex-1 sm:flex-initial">
+                <label for="history-sort-select" class="text-[11px] font-bold text-slate-500 shrink-0">排序：</label>
+                <select id="history-sort-select" onchange="setHistorySort(this.value)" class="flex-1 sm:flex-initial text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                  <option value="date_desc">完成時間：最新優先</option>
+                  <option value="date_asc">完成時間：最舊優先</option>
+                  <option value="time_asc">耗時：最快優先</option>
+                  <option value="time_desc">耗時：最慢優先</option>
+                  <option value="size_desc">盤面規格：大到小</option>
+                  <option value="size_asc">盤面規格：小到大</option>
+                  <option value="hints_asc">提示次數：最少優先</option>
+                  <option value="hints_desc">提示次數：最多優先</option>
+                </select>
+              </div>
+              <button onclick="clearAllRecords()" class="text-xs font-bold text-rose-600 hover:underline shrink-0 px-1.5 py-1 cursor-pointer">清空紀錄</button>
+            </div>
           </div>
-          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-            <div class="text-[11px] text-slate-500">當前規格最佳</div>
-            <div id="mini-stat-best" class="mono-num font-black text-lg text-emerald-600">--:--</div>
+          <div class="border border-slate-200 rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
+                  <tr>
+                    <th onclick="toggleHistoryColumnSort('date')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
+                      完成時間 <span id="sort-arrow-date" class="inline-block ml-0.5 text-emerald-600 font-black">↓</span>
+                    </th>
+                    <th onclick="toggleHistoryColumnSort('size')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
+                      題目規格 <span id="sort-arrow-size" class="inline-block ml-0.5 text-emerald-600 font-black"></span>
+                    </th>
+                    <th onclick="toggleHistoryColumnSort('time')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
+                      耗時 <span id="sort-arrow-time" class="inline-block ml-0.5 text-emerald-600 font-black"></span>
+                    </th>
+                    <th onclick="toggleHistoryColumnSort('hints')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
+                      提示 <span id="sort-arrow-hints" class="inline-block ml-0.5 text-emerald-600 font-black"></span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -744,7 +744,8 @@
       hintsUsed: 0,
       isSolved: false,
       revealed: false,
-      activeChallenge: null
+      activeChallenge: null,
+      historySort: 'date_desc'
     };
 
     // ==============================
@@ -1131,12 +1132,92 @@
 
     function saveRecord(entry) {
       const records = loadRecords();
-      records.unshift(entry);
+      const recordWithTs = {
+        ...entry,
+        timestamp: typeof entry.timestamp === 'number' ? entry.timestamp : Date.now()
+      };
+      records.unshift(recordWithTs);
       if (records.length > 50) records.pop();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
       } catch {}
       updateMiniStats();
+    }
+
+    function setHistorySort(sortKey) {
+      state.historySort = sortKey;
+      renderHistoryTable();
+    }
+
+    function toggleHistoryColumnSort(col) {
+      const defaults = {
+        date: ['date_desc', 'date_asc'],
+        size: ['size_desc', 'size_asc'],
+        time: ['time_asc', 'time_desc'],
+        hints: ['hints_asc', 'hints_desc']
+      };
+      const [first, second] = defaults[col] || ['date_desc', 'date_asc'];
+      state.historySort = state.historySort === first ? second : first;
+      renderHistoryTable();
+    }
+
+    function renderHistoryTable() {
+      const records = loadRecords();
+      const sortKey = state.historySort || 'date_desc';
+
+      const selectEl = document.getElementById('history-sort-select');
+      if (selectEl) selectEl.value = sortKey;
+
+      // 更新表頭排序箭頭
+      const [activeCol, activeDir] = sortKey.split('_');
+      ['date', 'size', 'time', 'hints'].forEach(col => {
+        const arrowEl = document.getElementById(`sort-arrow-${col}`);
+        if (!arrowEl) return;
+        arrowEl.textContent = col === activeCol ? (activeDir === 'asc' ? '↑' : '↓') : '';
+      });
+
+      const tbody = document.getElementById('history-table-body');
+      tbody.innerHTML = '';
+      if (records.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">尚無過關紀錄，快完成第一題吧！</td></tr>`;
+        return;
+      }
+
+      // 淺拷貝並保留原始索引，向下相容無 timestamp 的舊資料
+      const sorted = records.map((r, idx) => ({ ...r, _origIdx: idx }));
+      sorted.sort((a, b) => {
+        const hasBothTs = typeof a.timestamp === 'number' && typeof b.timestamp === 'number';
+        switch (sortKey) {
+          case 'date_asc':
+            return hasBothTs ? (a.timestamp - b.timestamp) : (b._origIdx - a._origIdx);
+          case 'time_asc':
+            return (a.seconds - b.seconds) || (a._origIdx - b._origIdx);
+          case 'time_desc':
+            return (b.seconds - a.seconds) || (a._origIdx - b._origIdx);
+          case 'size_desc':
+            return (b.size - a.size) || (a.seconds - b.seconds) || (a._origIdx - b._origIdx);
+          case 'size_asc':
+            return (a.size - b.size) || (a.seconds - b.seconds) || (a._origIdx - b._origIdx);
+          case 'hints_asc':
+            return (a.hints - b.hints) || (a.seconds - b.seconds) || (a._origIdx - b._origIdx);
+          case 'hints_desc':
+            return (b.hints - a.hints) || (b.seconds - a.seconds) || (a._origIdx - b._origIdx);
+          case 'date_desc':
+          default:
+            return hasBothTs ? (b.timestamp - a.timestamp) : (a._origIdx - b._origIdx);
+        }
+      });
+
+      sorted.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${r.date}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${r.label}</td>
+          <td class="py-2.5 px-3 mono-num font-bold text-emerald-700 whitespace-nowrap">${formatSeconds(r.seconds)}</td>
+          <td class="py-2.5 px-3 mono-num text-slate-500 whitespace-nowrap">${r.hints} 次</td>
+        `;
+        tbody.appendChild(tr);
+      });
     }
 
     function formatSeconds(sec) {
@@ -1178,23 +1259,7 @@
         bestGrid.appendChild(card);
       });
 
-      const tbody = document.getElementById('history-table-body');
-      tbody.innerHTML = '';
-      if (records.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">尚無過關紀錄，快完成第一題吧！</td></tr>`;
-      } else {
-        records.forEach(r => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td class="py-2.5 px-3 text-slate-500">${r.date}</td>
-            <td class="py-2.5 px-3 font-bold text-slate-800">${r.label}</td>
-            <td class="py-2.5 px-3 mono-num font-bold text-emerald-700">${formatSeconds(r.seconds)}</td>
-            <td class="py-2.5 px-3 mono-num text-slate-500">${r.hints} 次</td>
-          `;
-          tbody.appendChild(tr);
-        });
-      }
-
+      renderHistoryTable();
       openModal('records-modal');
     }
 
@@ -1617,6 +1682,7 @@
         const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
         saveRecord({
           date: dateStr,
+          timestamp: Date.now(),
           size: state.size,
           noop: state.noop,
           label,
