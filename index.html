@@ -100,74 +100,6 @@
       }
     }
 
-    /* 隱藏橫向捲動條（手機快捷列使用） */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    .mono-num {
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    /* 盤面外框與網格 */
-    .kenken-board {
-      display: grid;
-      border: 3.5px solid #0f172a;
-      background-color: #ffffff;
-      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.12);
-      border-radius: 8px;
-      overflow: hidden;
-      touch-action: manipulation;
-    }
-
-    .kenken-cell {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background-color 0.12s ease;
-      aspect-ratio: 1 / 1;
-      box-sizing: border-box;
-    }
-
-    /* 左上角籠子目標與運算符號提示 */
-    .cage-clue {
-      position: absolute;
-      top: 4px;
-      left: 6px;
-      font-family: 'JetBrains Mono', 'Noto Sans TC', sans-serif;
-      font-weight: 700;
-      line-height: 1.1;
-      color: #0f172a;
-      pointer-events: none;
-      z-index: 2;
-    }
-
-    /* 候選數筆記網格 */
-    .notes-grid {
-      display: grid;
-      width: 100%;
-      height: 100%;
-      padding: 20px 4px 4px 4px;
-      pointer-events: none;
-    }
-
-    .note-item {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #475569;
-      line-height: 1;
-    }
-
     /* 格子高亮與衝突狀態 */
     .cell-selected {
       background-color: #dbeafe !important;
@@ -196,6 +128,15 @@
       color: #059669 !important;
     }
 
+    /* 隱藏橫向捲動條（手機快捷列使用） */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -211,7 +152,7 @@
   <!-- 1. 頂部導覽列（手機緊湊雙行 / 桌機單行） -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
-      <!-- 第一行：Logo 標題 + 計時器（手機並排，桌機分置兩側） -->
+      <!-- 第一行：Logo 標題 + 手機版計時器 -->
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 sm:gap-3">
           <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-base sm:text-lg shadow-sm shrink-0">
@@ -223,7 +164,7 @@
           </div>
         </div>
 
-        <!-- 手機版計時器（sm 以下顯示於右上角） -->
+        <!-- 手機版計時器 -->
         <div class="flex sm:hidden items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
           <span id="timer-display-mobile" class="mono-num font-bold text-xs text-slate-800">00:00</span>
           <span class="text-slate-300">|</span>
@@ -231,7 +172,7 @@
         </div>
       </div>
 
-      <!-- 第二行（手機等寬 5 欄）/ 桌機右側功能列 -->
+      <!-- 第二行（手機 5 欄等寬）/ 桌機右側功能列 -->
       <div class="flex items-center gap-2">
         <!-- 桌機版計時器 -->
         <div class="hidden sm:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
@@ -241,7 +182,7 @@
           <span class="text-amber-600 text-xs font-bold" title="已使用提示次數">💡 <span id="hint-count">0</span></span>
         </div>
 
-        <!-- 五大功能按鈕：手機 grid-cols-5 等寬，桌機 flex -->
+        <!-- 五大功能按鈕 -->
         <div class="w-full sm:w-auto grid grid-cols-5 sm:flex items-center gap-1.5 sm:gap-2">
           <button onclick="openRecordsModal()" class="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] sm:text-sm font-bold transition cursor-pointer">
             <span>🏆</span>
@@ -286,11 +227,11 @@
     </div>
   </div>
 
-  <!-- 主內容區（手機版：盤面 order-1 -> 鍵盤工具 order-2 -> 分階設定 order-3；桌機版維持三欄） -->
+  <!-- 3. 主內容區（桌機三欄 lg:grid-cols-12；手機一屏完賽：盤面 -> 鍵盤工具 -> 分階設定） -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-6 items-start">
 
-    <!-- 3. 左側欄：宮本算數分階與自訂出題規格（手機排在最下方 order-3，桌機排左側 lg:order-1） -->
-    <aside class="order-3 lg:order-1 lg:col-span-3 space-y-4">
+    <!-- 左側欄：宮本算數分階與自訂出題規格 -->
+    <aside class="order-3 lg:order-1 lg:col-span-3 w-full max-w-[min(94vw,440px)] lg:max-w-none mx-auto space-y-4">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">宮本算數分階 · 快速開始</h2>
         <div class="space-y-2">
@@ -376,7 +317,7 @@
       </div>
     </aside>
 
-    <!-- 4. 中央欄：KENKEN 互動盤面（手機排最上方 order-1，桌機排中央 lg:order-2） -->
+    <!-- 中央欄：KENKEN 互動盤面 -->
     <section class="order-1 lg:order-2 lg:col-span-6 flex flex-col items-center w-full">
       <!-- 手機版專屬：快速切換難度與換題膠囊列 -->
       <div class="lg:hidden w-full max-w-[min(94vw,440px)] flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2">
@@ -411,61 +352,61 @@
       </div>
     </section>
 
-    <!-- 5. 右側欄：輸入控制面板、輔助工具與迷你戰績卡片（手機緊接盤面下方 order-2，桌機排右側 lg:order-3） -->
+    <!-- 右側欄：輸入控制面板、輔助工具與迷你戰績卡片 -->
     <aside class="order-2 lg:order-3 lg:col-span-3 w-full max-w-[min(94vw,440px)] lg:max-w-none mx-auto space-y-3 sm:space-y-4">
+      <!-- 模式切換與數字鍵盤 -->
       <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm space-y-2.5 sm:space-y-3">
         <div class="grid grid-cols-2 gap-2">
           <button id="mode-normal-btn" onclick="setNoteMode(false)" class="py-2 rounded-xl font-bold text-xs transition cursor-pointer">
             填答模式
           </button>
-      <div class="p-4 sm:p-6 overflow-y-auto space-y-5 text-sm">
-        <div>
-          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">各規格最快紀錄</div>
-          <div id="best-records-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+          <button id="mode-note-btn" onclick="setNoteMode(true)" class="py-2 rounded-xl font-bold text-xs transition cursor-pointer">
+            ✏️ 筆記 (N)
+          </button>
         </div>
 
-        <div>
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
-            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">近期過關歷史（自動儲存於本機）</div>
-            <div class="flex items-center justify-between sm:justify-end gap-2">
-              <div class="flex items-center gap-1.5 flex-1 sm:flex-initial">
-                <label for="history-sort-select" class="text-[11px] font-bold text-slate-500 shrink-0">排序：</label>
-                <select id="history-sort-select" onchange="setHistorySort(this.value)" class="flex-1 sm:flex-initial text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-emerald-500 cursor-pointer">
-                  <option value="date_desc">完成時間：最新優先</option>
-                  <option value="date_asc">完成時間：最舊優先</option>
-                  <option value="time_asc">耗時：最快優先</option>
-                  <option value="time_desc">耗時：最慢優先</option>
-                  <option value="size_desc">盤面規格：大到小</option>
-                  <option value="size_asc">盤面規格：小到大</option>
-                  <option value="hints_asc">提示次數：最少優先</option>
-                  <option value="hints_desc">提示次數：最多優先</option>
-                </select>
-              </div>
-              <button onclick="clearAllRecords()" class="text-xs font-bold text-rose-600 hover:underline shrink-0 px-1.5 py-1 cursor-pointer">清空紀錄</button>
-            </div>
+        <div id="numpad" class="grid grid-cols-4 lg:grid-cols-3 gap-1.5 sm:gap-2"></div>
+      </div>
+
+      <!-- 輔助工具 -->
+      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm space-y-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">輔助工具</h2>
+        <div class="grid grid-cols-3 lg:grid-cols-2 gap-1.5 sm:gap-2">
+          <button onclick="undoMove()" class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+            ↩ 復原
+          </button>
+          <button onclick="clearCell()" class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+            ⌫ 清除
+          </button>
+          <button onclick="checkProgress()" class="py-2 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition cursor-pointer">
+            ✓ 檢查盤面
+          </button>
+          <button onclick="useSmartHint()" class="py-2 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs transition cursor-pointer">
+            💡 智慧提示
+          </button>
+          <button onclick="resetBoard()" class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+            ↺ 重置盤面
+          </button>
+          <button onclick="revealSolution()" class="py-2 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition cursor-pointer">
+            👁 檢視解答
+          </button>
+        </div>
+      </div>
+
+      <!-- 個人快速戰績迷你卡片 -->
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">個人累積戰績</h2>
+          <button onclick="openRecordsModal()" class="text-xs font-bold text-emerald-700 hover:underline cursor-pointer">查看全部 →</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <div class="text-[11px] text-slate-500">累計過關</div>
+            <div id="mini-stat-count" class="mono-num font-black text-lg text-slate-900">0 題</div>
           </div>
-          <div class="border border-slate-200 rounded-2xl overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
-                  <tr>
-                    <th onclick="toggleHistoryColumnSort('date')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
-                      完成時間 <span id="sort-arrow-date" class="inline-block ml-0.5 text-emerald-600 font-black">↓</span>
-                    </th>
-                    <th onclick="toggleHistoryColumnSort('size')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
-                      題目規格 <span id="sort-arrow-size" class="inline-block ml-0.5 text-emerald-600 font-black"></span>
-                    </th>
-                    <th onclick="toggleHistoryColumnSort('time')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
-                      耗時 <span id="sort-arrow-time" class="inline-block ml-0.5 text-emerald-600 font-black"></span>
-                    </th>
-                    <th onclick="toggleHistoryColumnSort('hints')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
-                      提示 <span id="sort-arrow-hints" class="inline-block ml-0.5 text-emerald-600 font-black"></span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody id="history-table-body" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <div class="text-[11px] text-slate-500">當前規格最佳</div>
+            <div id="mini-stat-best" class="mono-num font-black text-lg text-emerald-600">--:--</div>
           </div>
         </div>
       </div>
@@ -473,9 +414,13 @@
   </main>
 
   <!-- 狀態提示 Toast -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap max-w-[92vw] truncate"></div>
 
-  <!-- 過關祝賀與 PK 結算 Modal -->
+  <!-- ========================================================================= -->
+  <!-- 4. 五個獨立 Modal 彈窗（嚴格置於 </main> 之外，預設皆為 hidden）            -->
+  <!-- ========================================================================= -->
+
+  <!-- Modal 1：過關祝賀與 PK 結算 -->
   <div id="win-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border border-slate-100 space-y-4">
       <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto">
@@ -522,7 +467,7 @@
     </div>
   </div>
 
-  <!-- 同題對戰發起 Modal -->
+  <!-- Modal 2：同題競速對戰發起 -->
   <div id="challenge-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-4">
       <div class="flex items-center justify-between">
@@ -564,10 +509,10 @@
     </div>
   </div>
 
-  <!-- 戰績紀錄 Modal -->
+  <!-- Modal 3：個人戰績與歷史紀錄（含 8 種排序下拉選單與表頭雙向點擊排序） -->
   <div id="records-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4 z-50">
     <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85dvh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/60">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/60">
         <div class="flex items-center gap-2">
           <span class="text-xl">🏆</span>
           <h3 class="text-lg font-black text-slate-900">個人戰績與歷史紀錄</h3>
@@ -575,34 +520,60 @@
         <button onclick="closeModal('records-modal')" class="w-8 h-8 rounded-lg hover:bg-emerald-100 text-slate-500 font-bold cursor-pointer">✕</button>
       </div>
 
-      <div class="p-6 overflow-y-auto space-y-5 text-sm">
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-5 text-sm">
         <div>
           <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">各規格最快紀錄</div>
           <div id="best-records-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
             <div class="text-xs font-bold uppercase tracking-wider text-slate-400">近期過關歷史（自動儲存於本機）</div>
-            <button onclick="clearAllRecords()" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">清空紀錄</button>
+            <div class="flex items-center justify-between sm:justify-end gap-2">
+              <div class="flex items-center gap-1.5 flex-1 sm:flex-initial">
+                <label for="history-sort-select" class="text-[11px] font-bold text-slate-500 shrink-0">排序：</label>
+                <select id="history-sort-select" onchange="setHistorySort(this.value)" class="flex-1 sm:flex-initial text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                  <option value="date_desc">完成時間：最新優先</option>
+                  <option value="date_asc">完成時間：最舊優先</option>
+                  <option value="time_asc">耗時：最快優先</option>
+                  <option value="time_desc">耗時：最慢優先</option>
+                  <option value="size_desc">盤面規格：大到小</option>
+                  <option value="size_asc">盤面規格：小到大</option>
+                  <option value="hints_asc">提示次數：最少優先</option>
+                  <option value="hints_desc">提示次數：最多優先</option>
+                </select>
+              </div>
+              <button onclick="clearAllRecords()" class="text-xs font-bold text-rose-600 hover:underline shrink-0 px-1.5 py-1 cursor-pointer">清空紀錄</button>
+            </div>
           </div>
+
           <div class="border border-slate-200 rounded-2xl overflow-hidden">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
-                <tr>
-                  <th class="py-2.5 px-3">完成時間</th>
-                  <th class="py-2.5 px-3">題目規格</th>
-                  <th class="py-2.5 px-3">耗時</th>
-                  <th class="py-2.5 px-3">提示</th>
-                </tr>
-              </thead>
-              <tbody id="history-table-body" class="divide-y divide-slate-100"></tbody>
-            </table>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
+                  <tr>
+                    <th onclick="toggleHistoryColumnSort('date')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
+                      完成時間 <span id="sort-arrow-date" class="inline-block ml-0.5 text-emerald-600 font-black">↓</span>
+                    </th>
+                    <th onclick="toggleHistoryColumnSort('size')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
+                      題目規格 <span id="sort-arrow-size" class="inline-block ml-0.5 text-emerald-600 font-black"></span>
+                    </th>
+                    <th onclick="toggleHistoryColumnSort('time')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
+                      耗時 <span id="sort-arrow-time" class="inline-block ml-0.5 text-emerald-600 font-black"></span>
+                    </th>
+                    <th onclick="toggleHistoryColumnSort('hints')" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100 hover:text-slate-800 select-none transition">
+                      提示 <span id="sort-arrow-hints" class="inline-block ml-0.5 text-emerald-600 font-black"></span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end">
+      <div class="px-5 sm:px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end">
         <button onclick="closeModal('records-modal')" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm cursor-pointer">
           關閉
         </button>
@@ -610,10 +581,10 @@
     </div>
   </div>
 
-  <!-- 遊戲規則 Modal -->
+  <!-- Modal 4：遊戲規則說明 -->
   <div id="rules-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4 z-50">
     <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85dvh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
           <span class="text-xl">📖</span>
           <h3 class="text-lg font-black text-slate-900">KENKEN 數字方塊 · 遊戲規則說明</h3>
@@ -621,7 +592,7 @@
         <button onclick="closeModal('rules-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 font-bold flex items-center justify-center cursor-pointer">✕</button>
       </div>
 
-      <div class="p-6 overflow-y-auto space-y-5 text-sm text-slate-700 leading-relaxed">
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-5 text-sm text-slate-700 leading-relaxed">
         <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4 space-y-2">
           <div class="font-black text-blue-900 text-base flex items-center gap-2">
             <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">1</span>
@@ -672,12 +643,12 @@
           <div class="font-black text-slate-900 text-sm">⚔️ 戰績與同題對戰說明</div>
           <ul class="list-disc pl-5 text-xs text-slate-600 space-y-1">
             <li><strong>自動戰績紀錄</strong>：每次靠自己解開題目（未使用「檢視解答」），系統都會自動將耗時與規格儲存在本機瀏覽器中。</li>
-            <li><strong>同題競速對戰</strong>：點擊上方「⚔️ 同題對戰」可複製專屬連結，將你正在玩的這題（含你的過關秒數）傳給朋友或學生同題 PK！</li>
+            <li><strong>同題競速對戰</strong>：點擊上方「⚔️ 對戰」可複製專屬連結，將你正在玩的這題（含你的過關秒數）傳給朋友或學生同題 PK！</li>
           </ul>
         </div>
       </div>
 
-      <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end">
+      <div class="px-5 sm:px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end">
         <button onclick="closeModal('rules-modal')" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer">
           我了解了，開始挑戰！
         </button>
@@ -685,10 +656,10 @@
     </div>
   </div>
 
-  <!-- 解題小撇步 Modal -->
+  <!-- Modal 5：進階解題小撇步 -->
   <div id="tips-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4 z-50">
     <div class="bg-white rounded-3xl max-w-xl w-full max-h-[85dvh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/70">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/70">
         <div class="flex items-center gap-2">
           <span class="text-xl">🧠</span>
           <h3 class="text-lg font-black text-slate-900">進階解題小撇步</h3>
@@ -696,7 +667,7 @@
         <button onclick="closeModal('tips-modal')" class="w-8 h-8 rounded-lg hover:bg-amber-100 text-slate-500 font-bold flex items-center justify-center cursor-pointer">✕</button>
       </div>
 
-      <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-700 leading-relaxed">
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-4 text-sm text-slate-700 leading-relaxed">
         <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
           <div class="font-bold text-slate-900 mb-1">1. 鎖定單格與極端組合籠</div>
           <p class="text-xs text-slate-600">先填單格錨點，接著尋找只有唯一數字組合的籠子。例如在 4×4 盤面中，<strong>3-</strong> 必定是 {1, 4}，<strong>7+</strong> 必定是 {3, 4}。</p>
@@ -713,7 +684,7 @@
         </div>
       </div>
 
-      <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end">
+      <div class="px-5 sm:px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end">
         <button onclick="closeModal('tips-modal')" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer">
           關閉
         </button>
@@ -782,7 +753,7 @@
     }
 
     // ==============================
-    // 6. 四階段唯一解出題引擎
+    // 四階段唯一解出題引擎（CSP + MRV + 早停突變）
     // ==============================
     function generateLatinSquare(n) {
       const base = Array.from({ length: n }, (_, r) =>
@@ -1120,7 +1091,7 @@
     }
 
     // ==============================
-    // 7. 個人戰績紀錄系統（LocalStorage）
+    // 個人戰績紀錄系統（LocalStorage + 8 種排序）
     // ==============================
     function loadRecords() {
       try {
@@ -1168,7 +1139,6 @@
       const selectEl = document.getElementById('history-sort-select');
       if (selectEl) selectEl.value = sortKey;
 
-      // 更新表頭排序箭頭
       const [activeCol, activeDir] = sortKey.split('_');
       ['date', 'size', 'time', 'hints'].forEach(col => {
         const arrowEl = document.getElementById(`sort-arrow-${col}`);
@@ -1183,7 +1153,6 @@
         return;
       }
 
-      // 淺拷貝並保留原始索引，向下相容無 timestamp 的舊資料
       const sorted = records.map((r, idx) => ({ ...r, _origIdx: idx }));
       sorted.sort((a, b) => {
         const hasBothTs = typeof a.timestamp === 'number' && typeof b.timestamp === 'number';
@@ -1273,7 +1242,7 @@
     }
 
     // ==============================
-    // 8. 免伺服器同題競速對戰（PK）
+    // 免伺服器同題競速對戰（URL ?pk= 編解碼）
     // ==============================
     function encodeChallengePayload(senderName) {
       const payload = {
@@ -1826,7 +1795,7 @@
     }
 
     document.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT') return;
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       if (e.key >= '1' && e.key <= String(state.size)) {
         inputNumber(Number(e.key));
       } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
