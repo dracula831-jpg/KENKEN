@@ -128,6 +128,21 @@
       color: #059669 !important;
     }
 
+    /* 三階鷹架提示：關鍵籠子視覺聚焦脈衝高亮 */
+    @keyframes scaffoldPulse {
+      0%, 100% { box-shadow: inset 0 0 0 2.5px #d97706; }
+      50% { box-shadow: inset 0 0 0 3.5px #f59e0b; }
+    }
+    .cell-scaffold-focus {
+      background-color: #fef3c7 !important;
+      animation: scaffoldPulse 1.6s ease-in-out infinite;
+    }
+    .cell-scaffold-focus.cell-selected {
+      background-color: #fde68a !important;
+      box-shadow: inset 0 0 0 3px #2563eb;
+      animation: none;
+    }
+
     /* 隱藏橫向捲動條（手機快捷列使用） */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -341,8 +356,28 @@
           </label>
         </div>
 
-        <div id="board-wrapper" class="w-full flex justify-center my-1.5 sm:my-2">
-          <div id="kenken-board" class="kenken-board w-full"></div>
+        <div id="board-wrapper" class="relative w-full flex justify-center my-1.5 sm:my-2">
+          <div id="kenken-board" class="kenken-board w-full transition-all duration-200"></div>
+
+          <!-- 挑戰模式防偷看模糊遮罩（挑釁戰帖卡片） -->
+          <div id="challenge-overlay" class="hidden absolute inset-0 z-20 rounded-lg bg-slate-900/55 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+            <div class="bg-white/95 backdrop-blur-sm rounded-2xl p-3.5 sm:p-5 max-w-[92%] sm:max-w-xs w-full text-center shadow-2xl border-2 border-indigo-200/90 space-y-2.5 sm:space-y-3 my-auto">
+              <!-- 頂部戰帖徽章 -->
+              <div class="flex items-center justify-center gap-1.5">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 text-white text-[11px] sm:text-xs font-black shadow-xs tracking-wide">
+                  🔥 收到戰帖！
+                </span>
+              </div>
+
+        <!-- 三階鷹架提示引導卡片（Scaffold Card） -->
+        <div id="scaffold-card" class="hidden mt-2.5 p-3 rounded-xl bg-amber-50/95 border border-amber-300 text-xs text-amber-950 shadow-2xs transition-all">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2 leading-relaxed">
+              <span id="scaffold-badge" class="shrink-0 px-2 py-0.5 rounded-md bg-amber-500 text-white font-black text-[11px] tracking-wide mt-0.5">Lv.1</span>
+              <p id="scaffold-card-text" class="font-bold text-amber-950"></p>
+            </div>
+            <button onclick="dismissScaffoldCard()" class="shrink-0 w-6 h-6 rounded-md hover:bg-amber-200/70 text-amber-700 font-bold flex items-center justify-center cursor-pointer" title="關閉提示卡">✕</button>
+          </div>
         </div>
 
         <div class="mt-2 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
@@ -381,7 +416,7 @@
           <button onclick="checkProgress()" class="py-2 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition cursor-pointer">
             ✓ 檢查盤面
           </button>
-          <button onclick="useSmartHint()" class="py-2 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs transition cursor-pointer">
+          <button id="smart-hint-btn" onclick="useSmartHint()" class="py-2 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 font-bold text-xs transition cursor-pointer">
             💡 智慧提示
           </button>
           <button onclick="resetBoard()" class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
@@ -451,8 +486,15 @@
         <div class="flex gap-2">
           <input id="win-player-name" type="text" maxlength="12" placeholder="輸入你的暱稱（選填）" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-indigo-500">
           <button onclick="copyChallengeFromWin()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shrink-0 cursor-pointer">
-            📋 複製挑戰連結
+            📋 複製戰帖
           </button>
+        </div>
+        <input id="win-taunt-msg" type="text" maxlength="30" placeholder="寫一句挑釁宣言（選填，留空將自動生成）" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-indigo-500">
+        <div class="flex flex-wrap gap-1">
+          <button type="button" onclick="setPresetTaunt('win-taunt-msg', '這題太簡單了吧 😏')" class="px-2 py-0.5 rounded-full bg-white hover:bg-amber-50 border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-amber-800 transition cursor-pointer">這題太簡單了吧 😏</button>
+          <button type="button" onclick="setPresetTaunt('win-taunt-msg', '有本事破我紀錄！🔥')" class="px-2 py-0.5 rounded-full bg-white hover:bg-amber-50 border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-amber-800 transition cursor-pointer">有本事破我紀錄！🔥</button>
+          <button type="button" onclick="setPresetTaunt('win-taunt-msg', '不准偷按提示喔 👀')" class="px-2 py-0.5 rounded-full bg-white hover:bg-amber-50 border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-amber-800 transition cursor-pointer">不准偷按提示喔 👀</button>
+          <button type="button" onclick="setPresetTaunt('win-taunt-msg', '放馬過來吧 ⚔️')" class="px-2 py-0.5 rounded-full bg-white hover:bg-amber-50 border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-amber-800 transition cursor-pointer">放馬過來吧 ⚔️</button>
         </div>
       </div>
 
@@ -486,6 +528,17 @@
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">你的顯示暱稱</label>
           <input id="challenge-sender-name" type="text" maxlength="12" placeholder="例如：王老師、小明" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">挑釁宣言（選填，將顯示在對手戰帖上）</label>
+          <input id="challenge-taunt-msg" type="text" maxlength="30" placeholder="留空將依你的成績自動生成挑釁語錄" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-indigo-500">
+          <div class="flex flex-wrap gap-1.5 mt-1.5">
+            <button type="button" onclick="setPresetTaunt('challenge-taunt-msg', '這題太簡單了吧 😏')" class="px-2 py-0.5 rounded-full bg-white hover:bg-amber-50 border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-amber-800 transition cursor-pointer">這題太簡單了吧 😏</button>
+            <button type="button" onclick="setPresetTaunt('challenge-taunt-msg', '有本事破我紀錄！🔥')" class="px-2 py-0.5 rounded-full bg-white hover:bg-amber-50 border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-amber-800 transition cursor-pointer">有本事破我紀錄！🔥</button>
+            <button type="button" onclick="setPresetTaunt('challenge-taunt-msg', '不准偷按提示喔 👀')" class="px-2 py-0.5 rounded-full bg-white hover:bg-amber-50 border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-amber-800 transition cursor-pointer">不准偷按提示喔 👀</button>
+            <button type="button" onclick="setPresetTaunt('challenge-taunt-msg', '放馬過來吧 ⚔️')" class="px-2 py-0.5 rounded-full bg-white hover:bg-amber-50 border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-amber-800 transition cursor-pointer">放馬過來吧 ⚔️</button>
+          </div>
         </div>
 
         <div id="challenge-score-note" class="text-xs text-indigo-700 font-medium"></div>
@@ -642,7 +695,8 @@
         <div class="space-y-1.5">
           <div class="font-black text-slate-900 text-sm">⚔️ 戰績與同題對戰說明</div>
           <ul class="list-disc pl-5 text-xs text-slate-600 space-y-1">
-            <li><strong>自動戰績紀錄</strong>：每次靠自己解開題目（未使用「檢視解答」），系統都會自動將耗時與規格儲存在本機瀏覽器中。</li>
+            <li><strong>三階鷹架提示（不教而教）</strong>：點擊「💡 智慧提示」將循序引導：<strong>Lv.1 視覺聚焦</strong>高亮關鍵籠子 → <strong>Lv.2 組合提示</strong>列出排除行列後的合法數字組合 → <strong>Lv.3 錨點鎖定</strong>直接填入並鎖定一格基準答案。</li>
+            <li><strong>自動戰績紀錄</strong>：每次靠自己解開題目（未使用「檢視解答」），系統都會自動將耗時、規格與提示階數儲存在本機瀏覽器中。</li>
             <li><strong>同題競速對戰</strong>：點擊上方「⚔️ 對戰」可複製專屬連結，將你正在玩的這題（含你的過關秒數）傳給朋友或學生同題 PK！</li>
           </ul>
         </div>
@@ -716,7 +770,9 @@
       isSolved: false,
       revealed: false,
       activeChallenge: null,
-      historySort: 'date_desc'
+      challengePending: false,
+      historySort: 'date_desc',
+      scaffoldHint: { level: 0, cageId: null, targetCell: null, combos: [] }
     };
 
     // ==============================
@@ -1183,7 +1239,7 @@
           <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${r.date}</td>
           <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${r.label}</td>
           <td class="py-2.5 px-3 mono-num font-bold text-emerald-700 whitespace-nowrap">${formatSeconds(r.seconds)}</td>
-          <td class="py-2.5 px-3 mono-num text-slate-500 whitespace-nowrap">${r.hints} 次</td>
+          <td class="py-2.5 px-3 mono-num text-slate-500 whitespace-nowrap">${r.hints} 階</td>
         `;
         tbody.appendChild(tr);
       });
@@ -1244,7 +1300,18 @@
     // ==============================
     // 免伺服器同題競速對戰（URL ?pk= 編解碼）
     // ==============================
-    function encodeChallengePayload(senderName) {
+    function setPresetTaunt(inputId, text) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.value = text;
+      try { localStorage.setItem('kenken_player_taunt', text); } catch {}
+      if (inputId === 'challenge-taunt-msg') {
+        const nameVal = document.getElementById('challenge-sender-name').value.trim();
+        document.getElementById('challenge-url-output').value = encodeChallengePayload(nameVal, text);
+      }
+    }
+
+    function encodeChallengePayload(senderName, tauntMsg) {
       const payload = {
         n: state.size,
         op: state.ops,
@@ -1256,6 +1323,9 @@
         st: state.isSolved && !state.revealed ? state.timerSeconds : null,
         sh: state.isSolved && !state.revealed ? state.hintsUsed : null
       };
+      const cleanMsg = (tauntMsg || '').trim();
+      if (cleanMsg) payload.m = cleanMsg;
+
       const json = JSON.stringify(payload);
       const b64 = btoa(unescape(encodeURIComponent(json)));
       const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
@@ -1287,18 +1357,47 @@
         state.activeChallenge = {
           name: data.sn || '朋友',
           time: data.st,
-          hints: data.sh
+          hints: data.sh,
+          msg: data.m || ''
         };
+        state.challengePending = true;
 
-        setupBoardStateAfterLoad();
+        setupBoardStateAfterLoad(true);
         const banner = document.getElementById('challenge-banner');
         const bannerText = document.getElementById('challenge-banner-text');
         banner.classList.remove('hidden');
 
+        const opsText = state.ops === 'addsub' ? '純加減' : '四則混合';
+        const diffText = state.diff === 'easy' ? '入門' : (state.diff === 'medium' ? '標準' : '進階');
+        const noopText = state.noop ? ' · 無符號' : '';
+
+        document.getElementById('overlay-challenger-name').textContent = state.activeChallenge.name;
+        document.getElementById('overlay-puzzle-spec').textContent = `${state.size}×${state.size} · ${opsText} · ${diffText}${noopText}`;
+
+        const scoreboardEl = document.getElementById('overlay-scoreboard');
+        const tauntEl = document.getElementById('overlay-taunt-msg');
+
         if (typeof data.st === 'number') {
-          bannerText.textContent = `來自「${state.activeChallenge.name}」的挑戰！對方耗時 ${formatSeconds(data.st)}（提示 ${data.sh || 0} 次），你能比他更快嗎？`;
+          const timeStr = formatSeconds(data.st);
+          const hintsNum = data.sh || 0;
+          scoreboardEl.classList.remove('hidden');
+          document.getElementById('overlay-target-time').textContent = timeStr;
+          document.getElementById('overlay-target-hints').textContent = hintsNum === 0 ? '✨ 0 階提示（純實力）' : `💡 ${hintsNum} 階提示`;
+          bannerText.textContent = `來自「${state.activeChallenge.name}」的挑戰！對方耗時 ${timeStr}（提示 ${hintsNum} 階），你能比他更快嗎？`;
+
+          if (state.activeChallenge.msg) {
+            tauntEl.textContent = `「${state.activeChallenge.msg}」`;
+          } else if (data.st < 45) {
+            tauntEl.textContent = '「這題我閉著眼睛都能解，你追得上嗎？😏」';
+          } else {
+            tauntEl.textContent = `「我只花了 ${timeStr} 就搞定，有本事打破我的紀錄！🔥」`;
+          }
         } else {
+          scoreboardEl.classList.add('hidden');
           bannerText.textContent = `來自「${state.activeChallenge.name}」的同題邀請！雙方解同一盤面，計時開始！`;
+          tauntEl.textContent = state.activeChallenge.msg
+            ? `「${state.activeChallenge.msg}」`
+            : '「同一張盤面，敢不敢跟我一較高下？⚔️」';
         }
         return true;
       } catch {
@@ -1306,9 +1405,147 @@
       }
     }
 
+    function startChallengeNow() {
+      if (!state.challengePending) return;
+      state.challengePending = false;
+      document.getElementById('challenge-overlay').classList.add('hidden');
+      document.getElementById('kenken-board').classList.remove('blur-md', 'pointer-events-none', 'select-none');
+      startTimer();
+      showToast('計時開始，祝你旗開得勝！');
+    }
+
     function exitChallengeMode() {
       state.activeChallenge = null;
+      state.challengePending = false;
       document.getElementById('challenge-banner').classList.add('hidden');
+      document.getElementById('challenge-overlay').classList.add('hidden');
+      document.getElementById('kenken-board').classList.remove('blur-md', 'pointer-events-none', 'select-none');
+      try {
+        const cleanUrl = window.location.href.split('?')[0];
+        window.history.replaceState({}, document.title, cleanUrl);
+      } catch {}
+      generateNewPuzzle();
+    }
+
+    function openChallengeModal() {
+      let savedName = '';
+      let savedTaunt = '';
+      try {
+        savedName = localStorage.getItem('kenken_player_name') || '';
+        savedTaunt = localStorage.getItem('kenken_player_taunt') || '';
+      } catch {}
+      const nameInput = document.getElementById('challenge-sender-name');
+      const tauntInput = document.getElementById('challenge-taunt-msg');
+      nameInput.value = savedName;
+      tauntInput.value = savedTaunt;
+
+      const noteEl = document.getElementById('challenge-score-note');
+      if (state.isSolved && !state.revealed) {
+        noteEl.textContent = `✔ 已附上你剛才的過關成績：${formatSeconds(state.timerSeconds)}（提示 ${state.hintsUsed} 階）`;
+      } else {
+        noteEl.textContent = `💡 提示：你目前尚未解完此題，連結將以「同題邀請」形式發送；解完後再分享可附上你的秒數紀錄！`;
+      }
+
+      const refreshUrl = () => {
+        try {
+          localStorage.setItem('kenken_player_name', nameInput.value.trim());
+          localStorage.setItem('kenken_player_taunt', tauntInput.value.trim());
+        } catch {}
+        document.getElementById('challenge-url-output').value = encodeChallengePayload(nameInput.value.trim(), tauntInput.value.trim());
+      };
+      nameInput.oninput = refreshUrl;
+      tauntInput.oninput = refreshUrl;
+      refreshUrl();
+
+      openModal('challenge-modal');
+    }
+
+    function copyChallengeUrl() {
+      const urlInput = document.getElementById('challenge-url-output');
+      urlInput.select();
+      copyTextSafely(urlInput.value, '已複製同題挑戰連結！快貼給朋友 PK');
+    }
+
+    function copyChallengeFromWin() {
+      const nameInput = document.getElementById('win-player-name').value.trim();
+      const tauntInput = document.getElementById('win-taunt-msg').value.trim();
+      let savedName = '朋友';
+      try {
+        if (nameInput) localStorage.setItem('kenken_player_name', nameInput);
+        localStorage.setItem('kenken_player_taunt', tauntInput);
+        savedName = nameInput || localStorage.getItem('kenken_player_name') || '朋友';
+      } catch {}
+      const url = encodeChallengePayload(savedName, tauntInput);
+      copyTextSafely(url, '已複製含成績的挑釁戰帖連結！');
+    }
+
+    function tryLoadChallengeFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const pk = params.get('pk');
+      if (!pk) return false;
+
+      try {
+        const json = decodeURIComponent(escape(atob(pk)));
+        const data = JSON.parse(json);
+        if (!data || !data.n || !data.sol || !data.cg) return false;
+
+        state.size = data.n;
+        state.ops = data.op || 'all';
+        state.diff = data.df || 'medium';
+        state.noop = Boolean(data.no);
+        state.solution = data.sol;
+        state.cages = data.cg.map((item, idx) => ({
+          id: idx,
+          cells: item[0],
+          op: item[1],
+          target: item[2]
+        }));
+        state.activeChallenge = {
+          name: data.sn || '朋友',
+          time: data.st,
+          hints: data.sh
+        };
+        state.challengePending = true;
+
+        setupBoardStateAfterLoad(true);
+        const banner = document.getElementById('challenge-banner');
+        const bannerText = document.getElementById('challenge-banner-text');
+        banner.classList.remove('hidden');
+
+        const opsText = state.ops === 'addsub' ? '純加減' : '四則混合';
+        const diffText = state.diff === 'easy' ? '入門' : (state.diff === 'medium' ? '標準' : '進階');
+        const noopText = state.noop ? ' · 無符號' : '';
+        document.getElementById('overlay-challenger-title').textContent = `來自「${state.activeChallenge.name}」的挑戰`;
+        document.getElementById('overlay-puzzle-spec').textContent = `${state.size}×${state.size} · ${opsText} · ${diffText}${noopText}`;
+
+        if (typeof data.st === 'number') {
+          bannerText.textContent = `來自「${state.activeChallenge.name}」的挑戰！對方耗時 ${formatSeconds(data.st)}（提示 ${data.sh || 0} 次），你能比他更快嗎？`;
+          document.getElementById('overlay-challenger-target').textContent = `目標成績：${formatSeconds(data.st)}（提示 ${data.sh || 0} 次）`;
+        } else {
+          bannerText.textContent = `來自「${state.activeChallenge.name}」的同題邀請！雙方解同一盤面，計時開始！`;
+          document.getElementById('overlay-challenger-target').textContent = '雙方解同一盤面，準備好就開始！';
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function startChallengeNow() {
+      if (!state.challengePending) return;
+      state.challengePending = false;
+      document.getElementById('challenge-overlay').classList.add('hidden');
+      document.getElementById('kenken-board').classList.remove('blur-md', 'pointer-events-none', 'select-none');
+      startTimer();
+      showToast('計時開始，祝你旗開得勝！');
+    }
+
+    function exitChallengeMode() {
+      state.activeChallenge = null;
+      state.challengePending = false;
+      document.getElementById('challenge-banner').classList.add('hidden');
+      document.getElementById('challenge-overlay').classList.add('hidden');
+      document.getElementById('kenken-board').classList.remove('blur-md', 'pointer-events-none', 'select-none');
       try {
         const cleanUrl = window.location.href.split('?')[0];
         window.history.replaceState({}, document.title, cleanUrl);
@@ -1359,7 +1596,114 @@
     // ==============================
     // UI 渲染與遊戲互動控制
     // ==============================
-    function setupBoardStateAfterLoad() {
+    function resetScaffoldHint(hideCard = true) {
+      state.scaffoldHint = { level: 0, cageId: null, targetCell: null, combos: [] };
+      updateSmartHintButton();
+      if (hideCard) {
+        const card = document.getElementById('scaffold-card');
+        if (card) card.classList.add('hidden');
+      }
+    }
+
+    function dismissScaffoldCard() {
+      resetScaffoldHint(true);
+      renderBoard();
+    }
+
+    function updateSmartHintButton() {
+      const btn = document.getElementById('smart-hint-btn');
+      if (!btn) return;
+      const lv = state.scaffoldHint.level;
+      if (lv === 1) {
+        btn.textContent = '💡 提示 Lv.2 (組合)';
+        btn.className = 'py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs transition cursor-pointer';
+      } else if (lv === 2) {
+        btn.textContent = '💡 提示 Lv.3 (鎖定)';
+        btn.className = 'py-2 px-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-xs transition cursor-pointer';
+      } else {
+        btn.textContent = '💡 智慧提示';
+        btn.className = 'py-2 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 font-bold text-xs transition cursor-pointer';
+      }
+    }
+
+    function showScaffoldCard(levelBadge, text) {
+      const card = document.getElementById('scaffold-card');
+      const badgeEl = document.getElementById('scaffold-badge');
+      const textEl = document.getElementById('scaffold-card-text');
+      if (!card || !badgeEl || !textEl) return;
+      badgeEl.textContent = levelBadge;
+      textEl.textContent = text;
+      card.classList.remove('hidden');
+    }
+
+    function getValidCageCombos(cage) {
+      const n = state.size;
+      const cells = cage.cells;
+      const k = cells.length;
+
+      // 取得同行與同列中「已填入且無衝突（或已鎖定）」的數字，作為行列排除依據
+      const rowFixed = Array.from({ length: n }, () => new Set());
+      const colFixed = Array.from({ length: n }, () => new Set());
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const v = state.userGrid[r][c];
+          if (!v) continue;
+          let conflict = false;
+          for (let i = 0; i < n; i++) {
+            if (i !== c && state.userGrid[r][i] === v) conflict = true;
+            if (i !== r && state.userGrid[i][c] === v) conflict = true;
+          }
+          if (!conflict) {
+            rowFixed[r].add(v);
+            colFixed[c].add(v);
+          }
+        }
+      }
+
+      const comboSet = new Set();
+      const comboList = [];
+      const curVals = Array(k).fill(0);
+
+      function dfs(idx) {
+        if (idx === k) {
+          if (evaluateCage(cage, curVals, state.noop)) {
+            const sortedStr = [...curVals].sort((a, b) => a - b).join(', ');
+            if (!comboSet.has(sortedStr)) {
+              comboSet.add(sortedStr);
+              comboList.push(`{${sortedStr}}`);
+            }
+          }
+          return;
+        }
+        const [r, c] = cells[idx];
+        const existingVal = state.userGrid[r][c];
+        // 若該格玩家已填對或鎖定，固定該值搜尋；否則依行列排除列舉候選數
+        const candidates = (existingVal > 0 && existingVal === state.solution[r][c])
+          ? [existingVal]
+          : Array.from({ length: n }, (_, i) => i + 1).filter(v => !rowFixed[r].has(v) && !colFixed[c].has(v));
+
+        for (const v of candidates) {
+          // 檢查同一籠內若同行或同列則不可重複
+          let sameLineDup = false;
+          for (let prev = 0; prev < idx; prev++) {
+            const [pr, pc] = cells[prev];
+            if ((pr === r || pc === c) && curVals[prev] === v) {
+              sameLineDup = true;
+              break;
+            }
+          }
+          if (sameLineDup) continue;
+
+          curVals[idx] = v;
+          dfs(idx + 1);
+        }
+      }
+
+      dfs(0);
+      return comboList;
+    }
+
+    function setupBoardStateAfterLoad(isPendingChallenge = false) {
       const n = state.size;
       state.cellToCage = Array.from({ length: n }, () => Array(n).fill(0));
       state.cages.forEach((cg, idx) => {
@@ -1376,6 +1720,7 @@
       state.hintsUsed = 0;
       state.isSolved = false;
       state.revealed = false;
+      resetScaffoldHint(true);
 
       document.getElementById('magic-sum').textContent = (n * (n + 1)) / 2;
       document.getElementById('hint-count').textContent = '0';
@@ -1385,7 +1730,21 @@
       const noopText = state.noop ? ' · 無符號挑戰' : '';
       document.getElementById('puzzle-spec-label').textContent = `${n}×${n} · ${opsText} · ${diffText}${noopText} · 嚴格唯一解`;
 
-      startTimer();
+      const overlayEl = document.getElementById('challenge-overlay');
+      const boardEl = document.getElementById('kenken-board');
+      if (isPendingChallenge) {
+        stopTimer();
+        state.timerSeconds = 0;
+        document.getElementById('timer-display').textContent = '00:00';
+        document.getElementById('timer-display-mobile').textContent = '00:00';
+        overlayEl.classList.remove('hidden');
+        boardEl.classList.add('blur-md', 'pointer-events-none', 'select-none');
+      } else {
+        overlayEl.classList.add('hidden');
+        boardEl.classList.remove('blur-md', 'pointer-events-none', 'select-none');
+        startTimer();
+      }
+
       renderConfigUI();
       renderNumpad();
       updateMiniStats();
@@ -1393,9 +1752,12 @@
     }
 
     function generateNewPuzzle() {
-      if (state.activeChallenge) {
+      if (state.activeChallenge || state.challengePending) {
         state.activeChallenge = null;
+        state.challengePending = false;
         document.getElementById('challenge-banner').classList.add('hidden');
+        document.getElementById('challenge-overlay').classList.add('hidden');
+        document.getElementById('kenken-board').classList.remove('blur-md', 'pointer-events-none', 'select-none');
         try {
           window.history.replaceState({}, document.title, window.location.href.split('?')[0]);
         } catch {}
@@ -1403,7 +1765,7 @@
       const { solution, cages } = buildUniquePuzzle(state.size, state.ops, state.diff, state.noop);
       state.solution = solution;
       state.cages = cages;
-      setupBoardStateAfterLoad();
+      setupBoardStateAfterLoad(false);
     }
 
     function renderBoard() {
@@ -1461,6 +1823,9 @@
 
           if (errorCells.has(`${r},${c}`)) cell.classList.add('cell-error');
           if (state.hintedGrid[r][c]) cell.classList.add('cell-hinted');
+          if (state.scaffoldHint.level > 0 && cgId === state.scaffoldHint.cageId) {
+            cell.classList.add('cell-scaffold-focus');
+          }
 
           if (cg.cells[0][0] === r && cg.cells[0][1] === c) {
             const clue = document.createElement('span');
@@ -1502,7 +1867,7 @@
     }
 
     function inputNumber(num) {
-      if (state.isSolved) return;
+      if (state.isSolved || state.challengePending) return;
       const [r, c] = state.selected;
       if (state.hintedGrid[r][c]) {
         showToast('此格為系統提示鎖定格，無法修改');
@@ -1527,12 +1892,20 @@
         }
       }
 
+      // 若玩家手動把目前鷹架提示鎖定的目標籠子全部填完，自動清除高亮狀態
+      if (state.scaffoldHint.level > 0 && state.scaffoldHint.cageId !== null) {
+        const targetCg = state.cages[state.scaffoldHint.cageId];
+        if (targetCg && targetCg.cells.every(([cr, cc]) => state.userGrid[cr][cc] > 0)) {
+          resetScaffoldHint(true);
+        }
+      }
+
       renderBoard();
       checkWinCondition();
     }
 
     function clearCell() {
-      if (state.isSolved) return;
+      if (state.isSolved || state.challengePending) return;
       const [r, c] = state.selected;
       if (state.hintedGrid[r][c]) return;
       saveHistory();
@@ -1550,7 +1923,7 @@
     }
 
     function undoMove() {
-      if (state.history.length === 0 || state.isSolved) return;
+      if (state.history.length === 0 || state.isSolved || state.challengePending) return;
       const prev = state.history.pop();
       state.userGrid = prev.userGrid;
       state.notesGrid = prev.notesGrid;
@@ -1558,6 +1931,7 @@
     }
 
     function checkProgress() {
+      if (state.challengePending) return;
       let wrong = 0, empty = 0;
       for (let r = 0; r < state.size; r++) {
         for (let c = 0; c < state.size; c++) {
@@ -1572,62 +1946,148 @@
     }
 
     function useSmartHint() {
-      if (state.isSolved) return;
-      const [sr, sc] = state.selected;
-      let targetR = sr, targetC = sc;
+      if (state.isSolved || state.challengePending) return;
 
-      if (state.userGrid[sr][sc] === state.solution[sr][sc]) {
-        let found = false;
-        for (let r = 0; r < state.size; r++) {
-          for (let c = 0; c < state.size; c++) {
-            if (state.userGrid[r][c] !== state.solution[r][c]) {
-              targetR = r; targetC = c; found = true; break;
-            }
-          }
-          if (found) break;
+      const sh = state.scaffoldHint;
+      const [selR, selC] = state.selected;
+      let targetCage = sh.cageId !== null ? state.cages[sh.cageId] : null;
+
+      // 判斷是否需要重新掃描關鍵籠子：
+      // 1. 目前尚未啟動鷹架提示 (level === 0)
+      // 2. 目標籠子已經全部被玩家填對解決
+      // 3. 玩家手動把選取框移出了原本提示的籠子（除非連續點擊提示推進同一籠）
+      const isTargetCageSolved = !targetCage || targetCage.cells.every(([r, c]) => state.userGrid[r][c] === state.solution[r][c]);
+      const isSelectionInTargetCage = targetCage && targetCage.cells.some(([r, c]) => r === selR && c === selC);
+
+      if (sh.level === 0 || isTargetCageSolved || !isSelectionInTargetCage) {
+        // 掃描全盤尚未解決的籠子，依宮本算數推理優先序排序：單格籠 > 唯一組合籠 > 剩餘合法組合最少的籠子
+        const unsolvedCages = [];
+        for (const cg of state.cages) {
+          const unsolvedCells = cg.cells.filter(([r, c]) => state.userGrid[r][c] !== state.solution[r][c]);
+          if (unsolvedCells.length === 0) continue;
+
+          const combos = getValidCageCombos(cg);
+          const isSingle = cg.cells.length === 1;
+          const score = isSingle ? 0 : (combos.length > 0 ? combos.length : 999);
+          unsolvedCages.push({
+            cage: cg,
+            firstUnsolved: unsolvedCells[0],
+            combos,
+            score
+          });
         }
-        if (!found) return;
+
+        if (unsolvedCages.length === 0) return;
+        unsolvedCages.sort((a, b) => a.score - b.score || a.cage.cells.length - b.cage.cells.length);
+
+        const best = unsolvedCages[0];
+        state.scaffoldHint = {
+          level: 1,
+          cageId: best.cage.id,
+          targetCell: best.firstUnsolved,
+          combos: best.combos
+        };
+        state.selected = [...best.firstUnsolved];
+        state.hintsUsed++;
+        document.getElementById('hint-count').textContent = state.hintsUsed;
+        document.getElementById('hint-count-mobile').textContent = state.hintsUsed;
+
+        const clueText = state.noop ? `${best.cage.target}` : `${best.cage.target}${best.cage.op}`;
+        showScaffoldCard(
+          'Lv.1 視覺聚焦',
+          `【Lv.1 視覺聚焦】觀察高亮的算術籠（目標 ${clueText}），結合行列不重複規則推導看看！再按一次提示可查看合法組合。`
+        );
+        updateSmartHintButton();
+        renderBoard();
+        return;
       }
 
-      saveHistory();
-      const ans = state.solution[targetR][targetC];
-      state.userGrid[targetR][targetC] = ans;
-      state.notesGrid[targetR][targetC].clear();
-      state.hintedGrid[targetR][targetC] = true;
-      state.selected = [targetR, targetC];
-      state.hintsUsed++;
-      document.getElementById('hint-count').textContent = state.hintsUsed;
-      document.getElementById('hint-count-mobile').textContent = state.hintsUsed;
+      // 推進至 Hint Lv.2（組合提示）
+      if (sh.level === 1) {
+        const combos = getValidCageCombos(targetCage);
+        state.scaffoldHint.level = 2;
+        state.scaffoldHint.combos = combos;
+        state.hintsUsed++;
+        document.getElementById('hint-count').textContent = state.hintsUsed;
+        document.getElementById('hint-count-mobile').textContent = state.hintsUsed;
 
-      for (let k = 0; k < state.size; k++) {
-        state.notesGrid[targetR][k].delete(ans);
-        state.notesGrid[k][targetC].delete(ans);
+        const comboDisplay = combos.length > 0
+          ? combos.slice(0, 6).join('、') + (combos.length > 6 ? ` 等 ${combos.length} 組` : '')
+          : '請先檢查盤面上是否有行列衝突數字';
+
+        showScaffoldCard(
+          'Lv.2 組合提示',
+          `【Lv.2 組合提示】排除同行同列衝突後，此籠僅剩合法組合：${comboDisplay}。再按一次提示將直接鎖定一格答案。`
+        );
+        updateSmartHintButton();
+        renderBoard();
+        return;
       }
 
-      renderBoard();
-      showToast(`已填入第 ${targetR + 1} 列第 ${targetC + 1} 行的正確數字 ${ans}`);
-      checkWinCondition();
+      // 推進至 Hint Lv.3（錨點鎖定）
+      if (sh.level === 2) {
+        let targetCell = sh.targetCell;
+        if (!targetCell || state.userGrid[targetCell[0]][targetCell[1]] === state.solution[targetCell[0]][targetCell[1]]) {
+          targetCell = targetCage.cells.find(([r, c]) => state.userGrid[r][c] !== state.solution[r][c]) || targetCage.cells[0];
+        }
+
+        const [targetR, targetC] = targetCell;
+        saveHistory();
+        const ans = state.solution[targetR][targetC];
+        state.userGrid[targetR][targetC] = ans;
+        state.notesGrid[targetR][targetC].clear();
+        state.hintedGrid[targetR][targetC] = true;
+        state.selected = [targetR, targetC];
+        state.hintsUsed++;
+        document.getElementById('hint-count').textContent = state.hintsUsed;
+        document.getElementById('hint-count-mobile').textContent = state.hintsUsed;
+
+        for (let k = 0; k < state.size; k++) {
+          state.notesGrid[targetR][k].delete(ans);
+          state.notesGrid[k][targetC].delete(ans);
+        }
+
+        showScaffoldCard(
+          'Lv.3 錨點鎖定',
+          `【Lv.3 錨點鎖定】已為你鎖定第 ${targetR + 1} 列第 ${targetC + 1} 行的基準數字 ${ans}！`
+        );
+
+        // 重置 level 為 0，保留提示卡供閱讀，下次點擊提示將自動尋找下一個關鍵籠
+        state.scaffoldHint = { level: 0, cageId: null, targetCell: null, combos: [] };
+        updateSmartHintButton();
+        renderBoard();
+        checkWinCondition();
+      }
     }
 
     function resetBoard() {
-      saveHistory();
       const n = state.size;
       state.userGrid = Array.from({ length: n }, () => Array(n).fill(0));
       state.notesGrid = Array.from({ length: n }, () =>
         Array.from({ length: n }, () => new Set())
       );
       state.hintedGrid = Array.from({ length: n }, () => Array(n).fill(false));
+      state.history = [];
+      state.hintsUsed = 0;
+      document.getElementById('hint-count').textContent = '0';
+      document.getElementById('hint-count-mobile').textContent = '0';
       state.isSolved = false;
       state.revealed = false;
+      resetScaffoldHint(true);
+      if (!state.challengePending) {
+        startTimer();
+      }
       renderBoard();
-      showToast('盤面已清空重置');
+      showToast('盤面已重置，計時與提示已歸零重新開始');
     }
 
     function revealSolution() {
+      if (state.challengePending) return;
       state.userGrid = state.solution.map(row => [...row]);
       state.notesGrid.forEach(row => row.forEach(s => s.clear()));
       state.isSolved = true;
       state.revealed = true;
+      resetScaffoldHint(true);
       stopTimer();
       renderBoard();
       showToast('已顯示本題唯一解答（不列入戰績）');
@@ -1640,6 +2100,7 @@
         }
       }
       state.isSolved = true;
+      resetScaffoldHint(true);
       stopTimer();
 
       const timeStr = formatSeconds(state.timerSeconds);
@@ -1661,9 +2122,10 @@
       }
 
       document.getElementById('win-stats').textContent =
-        `盤面規格：${label} ｜ 總耗時：${timeStr} ｜ 使用提示：${state.hintsUsed} 次`;
+        `盤面規格：${label} ｜ 總耗時：${timeStr} ｜ 使用提示：${state.hintsUsed} 階`;
       try {
         document.getElementById('win-player-name').value = localStorage.getItem('kenken_player_name') || '';
+        document.getElementById('win-taunt-msg').value = localStorage.getItem('kenken_player_taunt') || '';
       } catch {}
 
       const pkBox = document.getElementById('pk-result-box');
@@ -1671,9 +2133,9 @@
         pkBox.classList.remove('hidden');
         document.getElementById('pk-challenger-name').textContent = state.activeChallenge.name;
         document.getElementById('pk-challenger-time').textContent =
-          `${formatSeconds(state.activeChallenge.time)} (提示 ${state.activeChallenge.hints || 0}次)`;
+          `${formatSeconds(state.activeChallenge.time)} (提示 ${state.activeChallenge.hints || 0}階)`;
         document.getElementById('pk-my-time').textContent =
-          `${timeStr} (提示 ${state.hintsUsed}次)`;
+          `${timeStr} (提示 ${state.hintsUsed}階)`;
 
         const diffSec = state.activeChallenge.time - state.timerSeconds;
         const verdictEl = document.getElementById('pk-verdict');
@@ -1796,6 +2258,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (state.challengePending) return;
       if (e.key >= '1' && e.key <= String(state.size)) {
         inputNumber(Number(e.key));
       } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
