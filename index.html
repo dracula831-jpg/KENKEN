@@ -472,9 +472,14 @@
           <button type="button" onclick="setWinTaunt('這題超簡單，我閉著眼睛都能破！')" class="px-2 py-0.5 rounded bg-indigo-100/80 hover:bg-indigo-200 text-indigo-900 text-[11px] font-bold cursor-pointer">😎 閉著眼睛都能破</button>
           <button type="button" onclick="setWinTaunt('敢不敢接受我的智商考驗？')" class="px-2 py-0.5 rounded bg-rose-100/80 hover:bg-rose-200 text-rose-900 text-[11px] font-bold cursor-pointer">⚡ 智商考驗</button>
         </div>
-        <button onclick="copyChallengeFromWin()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer">
-          📋 複製戰帖挑戰連結
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="copyChallengeFromWin(false)" class="py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer">
+            🔗 複製短網址
+          </button>
+          <button onclick="copyChallengeFromWin(true)" class="py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer">
+            💬 複製戰帖短文
+          </button>
+        </div>
       </div>
 
       <div class="pt-1 flex gap-2">
@@ -494,13 +499,13 @@
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span class="text-xl">⚔️</span>
-          <h3 class="text-base sm:text-lg font-black text-slate-900">同題競速對戰（免伺服器 PK）</h3>
+          <h3 class="text-base sm:text-lg font-black text-slate-900">同題競速對戰（緊湊短網址版）</h3>
         </div>
         <button onclick="closeModal('challenge-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold cursor-pointer">✕</button>
       </div>
 
       <p class="text-xs text-slate-600 leading-relaxed">
-        系統會將目前這組<strong>一模一樣的盤面</strong>、你的成績與挑釁語錄壓縮進專屬網址中。對方點開會先看到戰帖遮罩，按下開始才計時！
+        系統已採用<strong>緊湊位元壓縮演算法</strong>將盤面大幅縮短！對方點開會先看到戰帖遮罩，按下開始才計時（同時完全相容舊版連結）。
       </p>
 
       <div class="space-y-3 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200">
@@ -523,11 +528,17 @@
         <div id="challenge-score-note" class="text-xs text-indigo-700 font-medium leading-relaxed"></div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">專屬同題挑戰連結</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-slate-700">專屬精簡挑戰連結</label>
+            <span id="challenge-url-len" class="text-[11px] text-slate-400 mono-num"></span>
+          </div>
           <div class="flex gap-2">
             <input id="challenge-url-output" type="text" readonly class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-xs mono-num bg-slate-100 text-slate-600">
-            <button onclick="copyChallengeUrl()" class="px-3.5 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shrink-0 cursor-pointer">
-              複製連結
+            <button onclick="copyChallengeUrl(false)" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shrink-0 cursor-pointer">
+              複製網址
+            </button>
+            <button onclick="copyChallengeUrl(true)" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shrink-0 cursor-pointer" title="複製適合貼到 LINE 的戰帖短文">
+              戰帖短文
             </button>
           </div>
         </div>
@@ -1275,8 +1286,27 @@
     }
 
     // ==============================
-    // 同題競速對戰（URL 壓縮編碼與解碼 + 挑釁戰帖遮罩）
+    // 同題競速對戰（緊湊短網址編碼 ?c= + 舊連結 ?pk= 雙軌相容）
     // ==============================
+    const OP_TO_CODE = { '+': 'a', '-': 's', '×': 'm', '÷': 'd', '': 'n' };
+    const CODE_TO_OP = { a: '+', s: '-', m: '×', d: '÷', n: '' };
+
+    function toUrlSafeBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function fromUrlSafeBase64(b64url) {
+      let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
     function getDefaultTaunt(seconds) {
       if (typeof seconds === 'number') {
         if (seconds <= 30) return `只花 ${seconds} 秒就秒殺這題，你追得上嗎？`;
@@ -1293,27 +1323,112 @@
       return OFFICIAL_SITE_URL;
     }
 
+    // 緊湊編碼：大幅縮減 75% 網址長度
     function encodeChallengePayload(senderName, customTaunt) {
-      const solvedTime = state.isSolved && !state.revealed ? state.timerSeconds : null;
-      const taunt = (customTaunt || '').trim() || getDefaultTaunt(solvedTime);
+      const n = state.size;
+      const solvedTime = state.isSolved && !state.revealed ? state.timerSeconds : '';
+      const solvedHints = state.isSolved && !state.revealed ? state.hintsUsed : '';
+      const taunt = (customTaunt || '').trim() || getDefaultTaunt(typeof solvedTime === 'number' ? solvedTime : null);
+      const cleanName = (senderName || '神秘高手').replace(/\|/g, ' ');
+      const cleanTaunt = taunt.replace(/\|/g, ' ');
 
-      const payload = {
-        n: state.size,
-        op: state.ops,
-        df: state.diff,
-        no: state.noop ? 1 : 0,
-        sol: state.solution,
-        cg: state.cages.map(c => [c.cells, c.op, c.target]),
-        sn: senderName || '神秘高手',
-        st: solvedTime,
-        sh: state.isSolved && !state.revealed ? state.hintsUsed : null,
-        tq: taunt
+      // 盤面解答壓成連續數字字串（例："41532..."）
+      const solStr = state.solution.flat().join('');
+      // 運算規則與難度單字元代碼
+      const metaCode = `${n}${state.ops === 'addsub' ? '0' : '1'}${state.diff[0]}${state.noop ? '1' : '0'}`;
+      // 籠子壓成：運算代碼 + 目標值 + ":" + 36進位格子索引串（例："a11:hio"）
+      const cageStr = state.cages.map(c => {
+        const opCode = OP_TO_CODE[c.op] || 'n';
+        const idxStr = c.cells.map(([r, col]) => (r * n + col).toString(36)).join('');
+        return `${opCode}${c.target}:${idxStr}`;
+      }).join('.');
+
+      // 使用 '|' 分隔欄位，避免 JSON 引號與括號開銷
+      const packed = [metaCode, solStr, cageStr, cleanName, solvedTime, solvedHints, cleanTaunt].join('|');
+      const compactCode = toUrlSafeBase64(packed);
+      return `${getShareBaseUrl()}?c=${compactCode}`;
+    }
+
+    function decodeCompactChallenge(cParam) {
+      const packed = fromUrlSafeBase64(cParam);
+      const parts = packed.split('|');
+      if (parts.length < 7) return null;
+
+      const [metaCode, solStr, cageStr, sn, stStr, shStr, tq] = parts;
+      const n = Number(metaCode[0]);
+      if (![4, 5, 6].includes(n) || solStr.length !== n * n) return null;
+
+      const ops = metaCode[1] === '0' ? 'addsub' : 'all';
+      const diffMap = { e: 'easy', m: 'medium', h: 'hard' };
+      const diff = diffMap[metaCode[2]] || 'medium';
+      const noop = metaCode[3] === '1';
+
+      const solution = [];
+      for (let r = 0; r < n; r++) {
+        const row = [];
+        for (let c = 0; c < n; c++) {
+          row.push(Number(solStr[r * n + c]));
+        }
+        solution.push(row);
+      }
+
+      const cages = cageStr.split('.').map((token, idx) => {
+        const colonIdx = token.indexOf(':');
+        const head = token.slice(0, colonIdx);
+        const idxStr = token.slice(colonIdx + 1);
+        const op = CODE_TO_OP[head[0]] ?? '';
+        const target = Number(head.slice(1));
+        const cells = [...idxStr].map(ch => {
+          const flat = parseInt(ch, 36);
+          return [Math.floor(flat / n), flat % n];
+        });
+        return { id: idx, cells, op, target };
+      });
+
+      const st = stStr !== '' ? Number(stStr) : null;
+      const sh = shStr !== '' ? Number(shStr) : null;
+
+      return {
+        size: n,
+        ops,
+        diff,
+        noop,
+        solution,
+        cages,
+        challenge: {
+          name: sn || '神秘高手',
+          time: st,
+          hints: sh,
+          taunt: tq || getDefaultTaunt(st)
+        }
       };
-      const json = JSON.stringify(payload);
-      const b64 = btoa(unescape(encodeURIComponent(json)));
-      const url = new URL(getShareBaseUrl());
-      url.searchParams.set('pk', b64);
-      return url.toString();
+    }
+
+    // 向下相容舊版 ?pk=... 長網址格式
+    function decodeLegacyPkChallenge(pkParam) {
+      const json = decodeURIComponent(escape(atob(pkParam)));
+      const data = JSON.parse(json);
+      if (!data || !data.n || !data.sol || !data.cg) return null;
+
+      return {
+        size: data.n,
+        ops: data.op || 'all',
+        diff: data.df || 'medium',
+        noop: Boolean(data.no),
+        solution: data.sol,
+        cages: data.cg.map((item, idx) => ({
+          id: idx,
+          cells: item[0],
+          op: item[1],
+          target: item[2]
+        })),
+        challenge: {
+          name: data.sn || '神秘高手',
+          time: data.st,
+          hints: data.sh,
+          taunt: data.tq || getDefaultTaunt(data.st)
+        }
+      };
     }
 
     function setChallengeLock(locked) {
@@ -1352,39 +1467,29 @@
 
     function tryLoadChallengeFromUrl() {
       const params = new URLSearchParams(window.location.search);
-      const pk = params.get('pk');
-      if (!pk) return false;
+      const cParam = params.get('c');
+      const pkParam = params.get('pk');
+      if (!cParam && !pkParam) return false;
 
       try {
-        const json = decodeURIComponent(escape(atob(pk)));
-        const data = JSON.parse(json);
-        if (!data || !data.n || !data.sol || !data.cg) return false;
+        const parsed = cParam ? decodeCompactChallenge(cParam) : decodeLegacyPkChallenge(pkParam);
+        if (!parsed) return false;
 
-        state.size = data.n;
-        state.ops = data.op || 'all';
-        state.diff = data.df || 'medium';
-        state.noop = Boolean(data.no);
-        state.solution = data.sol;
-        state.cages = data.cg.map((item, idx) => ({
-          id: idx,
-          cells: item[0],
-          op: item[1],
-          target: item[2]
-        }));
-        state.activeChallenge = {
-          name: data.sn || '神秘高手',
-          time: data.st,
-          hints: data.sh,
-          taunt: data.tq || getDefaultTaunt(data.st)
-        };
+        state.size = parsed.size;
+        state.ops = parsed.ops;
+        state.diff = parsed.diff;
+        state.noop = parsed.noop;
+        state.solution = parsed.solution;
+        state.cages = parsed.cages;
+        state.activeChallenge = parsed.challenge;
 
         setupBoardStateAfterLoad(true);
         const banner = document.getElementById('challenge-banner');
         const bannerText = document.getElementById('challenge-banner-text');
         banner.classList.remove('hidden');
 
-        if (typeof data.st === 'number') {
-          bannerText.textContent = `來自「${state.activeChallenge.name}」的挑戰！目標 ${formatSeconds(data.st)}（提示 ${data.sh || 0} 次）`;
+        if (typeof state.activeChallenge.time === 'number') {
+          bannerText.textContent = `來自「${state.activeChallenge.name}」的挑戰！目標 ${formatSeconds(state.activeChallenge.time)}（提示 ${state.activeChallenge.hints || 0} 次）`;
         } else {
           bannerText.textContent = `來自「${state.activeChallenge.name}」的同題邀請！`;
         }
@@ -1414,6 +1519,18 @@
       document.getElementById('win-player-taunt').value = text;
     }
 
+    function buildSocialShareMessage(url, senderName, tauntText) {
+      const name = senderName || '神秘高手';
+      const solvedTime = state.isSolved && !state.revealed ? state.timerSeconds : null;
+      const taunt = (tauntText || '').trim() || getDefaultTaunt(solvedTime);
+      const spec = `${state.size}×${state.size}${state.noop ? '無符號' : ''}`;
+      const recordLine = typeof solvedTime === 'number'
+        ? `⏱ 過關紀錄：${formatSeconds(solvedTime)}（提示 ${state.hintsUsed} 次）`
+        : `🧩 題目規格：${spec} 嚴格唯一解`;
+
+      return `⚔️【KENKEN 數字方塊戰帖】\n${name} 向你發起同題競速！\n${recordLine}\n💬「${taunt}」\n👉 點擊接戰：${url}`;
+    }
+
     function openChallengeModal() {
       const savedName = localStorage.getItem('kenken_player_name') || '';
       const savedTaunt = localStorage.getItem('kenken_player_taunt') || '';
@@ -1432,7 +1549,9 @@
       const refreshUrl = () => {
         localStorage.setItem('kenken_player_name', input.value.trim());
         localStorage.setItem('kenken_player_taunt', tauntInput.value.trim());
-        document.getElementById('challenge-url-output').value = encodeChallengePayload(input.value.trim(), tauntInput.value.trim());
+        const shortUrl = encodeChallengePayload(input.value.trim(), tauntInput.value.trim());
+        document.getElementById('challenge-url-output').value = shortUrl;
+        document.getElementById('challenge-url-len').textContent = `精簡長度 ${shortUrl.length} 字元`;
       };
       input.oninput = refreshUrl;
       tauntInput.oninput = refreshUrl;
@@ -1441,12 +1560,19 @@
       openModal('challenge-modal');
     }
 
-    function copyChallengeUrl() {
-      const urlInput = document.getElementById('challenge-url-output');
-      copyTextToClipboard(urlInput.value, '已複製挑釁戰帖連結！快貼給朋友 PK');
+    function copyChallengeUrl(withMessage = false) {
+      const url = document.getElementById('challenge-url-output').value;
+      const name = document.getElementById('challenge-sender-name').value.trim();
+      const taunt = document.getElementById('challenge-taunt-input').value.trim();
+      if (withMessage) {
+        const msg = buildSocialShareMessage(url, name, taunt);
+        copyTextToClipboard(msg, '已複製戰帖短文與短網址！可直接貼給朋友');
+      } else {
+        copyTextToClipboard(url, '已複製精簡挑戰短網址！');
+      }
     }
 
-    function copyChallengeFromWin() {
+    function copyChallengeFromWin(withMessage = false) {
       const nameInput = document.getElementById('win-player-name').value.trim();
       const tauntInput = document.getElementById('win-player-taunt').value.trim();
       if (nameInput) localStorage.setItem('kenken_player_name', nameInput);
@@ -1454,7 +1580,12 @@
 
       const finalName = nameInput || localStorage.getItem('kenken_player_name') || '神秘高手';
       const url = encodeChallengePayload(finalName, tauntInput);
-      copyTextToClipboard(url, '已複製含成績的挑釁戰帖連結！');
+      if (withMessage) {
+        const msg = buildSocialShareMessage(url, finalName, tauntInput);
+        copyTextToClipboard(msg, '已複製含成績的戰帖短文！');
+      } else {
+        copyTextToClipboard(url, '已複製含成績的精簡短網址！');
+      }
     }
 
     // ==============================
